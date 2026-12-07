@@ -1,0 +1,47 @@
+@model CityCouncilServices.Models.Citizen
+@{
+    ViewData["Title"] = "Особистий кабінет";
+    var available = (string[])ViewBag.AvailablePrivileges;
+    var selected = (HashSet<string>)ViewBag.SelectedPrivileges;
+}
+<h1>Особистий кабінет</h1>
+<p class="text-muted">Переглядайте свої дані та вказуйте пільги, які маєте.</p>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <section class="detail-card h-100">
+            <span class="eyebrow">Особисті дані</span>
+            <h4 class="mt-2">@Model.User.FullName</h4>
+            <p class="mb-2"><strong>Логін:</strong> @Model.User.Login</p>
+            <p class="mb-2"><strong>Email:</strong> @Model.User.Email</p>
+            <p class="mb-2"><strong>Телефон:</strong> @(Model.User.Phone ?? "—")</p>
+            <p class="mb-2"><strong>Адреса:</strong> @(Model.User.Address ?? "—")</p>
+            <p class="mb-0"><strong>Пільговий статус:</strong> @(Model.IsPrivileged ? "Так" : "Не зазначено")</p>
+        </section>
+    </div>
+    <div class="col-lg-7">
+        <section class="detail-card">
+            <span class="eyebrow">Мої пільги</span>
+            <h4 class="mt-2">Оберіть усі категорії, які вас стосуються</h4>
+            <p class="text-muted small">Можна вибрати декілька варіантів. Зміни зберігаються у вашому профілі.</p>
+            <form asp-action="SavePrivileges" method="post">
+                @Html.AntiForgeryToken()
+                <div class="row g-2">
+                    @foreach (var privilege in available)
+                    {
+                        var inputId = "priv_" + Array.IndexOf(available, privilege);
+                        <div class="col-md-6">
+                            <div class="form-check border rounded-3 p-3 ps-5 h-100">
+                                <input class="form-check-input" type="checkbox" id="@inputId" name="categories" value="@privilege" checked="@(selected.Contains(privilege))" />
+                                <label class="form-check-label" for="@inputId">@privilege</label>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary">Зберегти пільги</button>
+                    <a asp-controller="Applications" asp-action="Mine" class="btn btn-outline-secondary">Мої заявки</a>
+                </div>
+            </form>
+        </section>
+    </div>
+</div>

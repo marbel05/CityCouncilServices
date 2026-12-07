@@ -1,0 +1,12 @@
+@model List<AppUser>
+@using System.Collections.Generic
+@{ ViewData["Title"] = "Користувачі"; var states = (IReadOnlyDictionary<int, bool>)ViewBag.EmployeeStates; }
+<a asp-action="Index" class="back-link">← Адміністрування</a>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2"><h1 class="mt-3">Користувачі системи</h1><a asp-action="CreateEmployee" class="btn btn-primary">Додати працівника</a></div>
+<p class="text-muted">Користувачі системи та стан працівників. Неактивного працівника можна повернути в роботу кнопкою «Активувати».</p>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Логін</th><th>Email</th><th>Роль</th><th>ПІБ</th><th>Посада</th><th>Стан</th><th>Дія</th></tr></thead><tbody>
+@foreach (var u in Model) { var active = u.Employee != null && (!states.TryGetValue(u.Employee.Id, out var state) || state); <tr><td>@u.Login</td><td>@u.Email</td><td><span class="status-pill">@u.Role.Name</span></td><td>@u.FullName</td><td>@if(u.Employee == null){<span>—</span>}else if(u.Role.Name == "Адміністратор"){<span>@u.Employee.Position</span>}else{var recognized = CityCouncilServices.Services.EmployeeServiceRules.CanonicalPosition(u.Employee.Position);<form asp-action="SetEmployeePosition" method="post" class="d-flex gap-1"><input type="hidden" name="id" value="@u.Employee.Id"/><select name="position" class="form-select form-select-sm" style="min-width:16rem">@if(recognized == null){<option value="" selected>⚠ «@u.Employee.Position» — оберіть посаду</option>}@foreach(var p in (IReadOnlyList<string>)ViewBag.Positions){<option value="@p" selected="@(p == recognized)">@p</option>}</select><button type="submit" class="btn btn-sm btn-outline-primary">Зберегти</button></form>}</td><td>@if(u.Employee != null){<span class="badge @(active ? "bg-success" : "bg-secondary")">@(active ? "Активний" : "Неактивний")</span>}else{<span>—</span>}</td><td>
+@if(u.Employee != null){<form asp-action="ToggleEmployeeStatus" method="post" onsubmit="return confirm('@(active ? "Деактивувати працівника та опрацювати всі майбутні записи?" : "Знову активувати працівника та відкрити вільні майбутні інтервали?")');"><input type="hidden" name="id" value="@u.Employee.Id"/><button class="btn btn-sm @(active ? "btn-outline-danger" : "btn-outline-success")">@(active ? "Зробити неактивним" : "Активувати")</button></form>}
+</td></tr> }
+</tbody></table></div>
+<div class="alert alert-info">Реєстрація через сайт створює обліковий запис громадянина. Працівників додає адміністратор.</div>

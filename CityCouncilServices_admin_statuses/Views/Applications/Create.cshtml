@@ -1,0 +1,40 @@
+@{
+    var service = (AdministrativeService)ViewBag.Service;
+    var slots = (List<TimeInterval>)ViewBag.Slots;
+    ViewData["Title"] = "Запис на прийом";
+    var uk = new System.Globalization.CultureInfo("uk-UA");
+}
+<a asp-controller="Services" asp-action="Details" asp-route-id="@service.Id" class="back-link">← Назад до послуги</a>
+<div class="page-head mt-3"><div><span class="eyebrow">Запис на прийом</span><h1>@service.Name</h1><p class="text-muted mb-0">Оберіть дату й вільний час. Прийом триває 30 хвилин.</p></div></div>
+@if ((int)ViewBag.HiddenByMyBookings > 0)
+{
+    <div class="alert alert-secondary">Приховано інтервалів: @ViewBag.HiddenByMyBookings — на цей час у вас уже є запис на іншу послугу. На одну дату й час можна мати лише один запис.</div>
+}
+@if (!slots.Any())
+{
+    <div class="empty-state">Наразі немає доступних часових інтервалів. Спробуйте пізніше.</div>
+}
+else
+{
+    foreach (var day in slots.GroupBy(x => x.Schedule.ScheduleDate.Date))
+    {
+        <div class="date-head"><strong>@day.Key.ToString("dd.MM.yyyy")</strong><span>@uk.DateTimeFormat.GetDayName(day.Key.DayOfWeek)</span></div>
+        <div class="row g-3">
+            @foreach (var slot in day)
+            {
+                <div class="col-sm-6 col-lg-4 col-xl-3">
+                    <div class="slot-card">
+                        <div class="slot-time">@slot.StartTime.ToString(@"hh\:mm") – @slot.EndTime.ToString(@"hh\:mm")</div>
+                        <div class="small text-muted">Фахівець: @slot.Schedule.Employee.User.FullName</div>
+                        <form asp-action="Create" method="post" class="mt-3">
+                            <input type="hidden" name="serviceId" value="@service.Id" />
+                            <input type="hidden" name="intervalId" value="@slot.Id" />
+                            <div class="mb-2"><textarea name="description" class="form-control form-control-sm" rows="2" maxlength="1000" placeholder="Коментар до заявки (необов’язково)"></textarea></div>
+                            <button class="btn btn-primary btn-sm w-100">Обрати цей час</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}

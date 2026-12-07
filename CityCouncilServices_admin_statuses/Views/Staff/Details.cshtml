@@ -1,0 +1,58 @@
+@model CityCouncilServices.Models.Application
+@{
+    ViewData["Title"] = $"Заявка №{Model.Id}";
+    var current = ApplicationStatusRules.CurrentName(Model);
+    var user = Model.Citizen.User;
+}
+<a asp-action="Index" class="back-link">← До робочого кабінету</a>
+<div class="detail-card mt-3">
+    <div class="d-flex justify-content-between flex-wrap gap-2">
+        <div><span class="eyebrow">Заявка №@Model.Id</span><h1 class="mt-2">@Model.Service.Name</h1></div>
+        <span class="status-pill align-self-start @ApplicationStatusRules.Css(current)">@current</span>
+    </div>
+    <div class="row mt-3 g-4">
+        <div class="col-md-6">
+            <h6 class="text-uppercase small text-muted">Громадянин</h6>
+            <p class="mb-1"><strong>@user.FullName</strong></p>
+            <p class="mb-1">Телефон: @(user.Phone ?? "—")</p>
+            <p class="mb-1">Email: @user.Email</p>
+            <p class="mb-1">Дата народження: @(user.DateOfBirth?.ToString("dd.MM.yyyy") ?? "—")</p>
+            <p class="mb-1">Документ: @(user.PassportData ?? "—")</p>
+            <p class="mb-1">РНОКПП: @(user.TaxNumber ?? "—")</p>
+            <p class="mb-0">Пільги: @(Model.Citizen.IsPrivileged ? Model.Citizen.PrivilegeCategory : "немає")</p>
+        </div>
+        <div class="col-md-6">
+            <h6 class="text-uppercase small text-muted">Прийом</h6>
+            <p class="mb-1">Дата: <strong>@Model.TimeInterval.Schedule.ScheduleDate.ToString("dd.MM.yyyy")</strong></p>
+            <p class="mb-1">Час: <strong>@Model.TimeInterval.StartTime.ToString(@"hh\:mm") – @Model.TimeInterval.EndTime.ToString(@"hh\:mm")</strong></p>
+            <p class="mb-1">Подано: @Model.SubmissionDate.ToString("dd.MM.yyyy HH:mm")</p>
+            <p class="mb-0">Коментар громадянина: @(string.IsNullOrWhiteSpace(Model.Description) ? "—" : Model.Description)</p>
+        </div>
+    </div>
+    <hr />
+    <h5>Змінити статус</h5>
+    @if (User.IsInRole("Працівник"))
+    {
+        <form asp-action="UpdateStatus" method="post" class="row g-2">
+            <input type="hidden" name="id" value="@Model.Id" />
+            <div class="col-md-4">
+                <select name="statusId" class="form-select" required>
+                    @foreach (var s in (List<ApplicationStatus>)ViewBag.Statuses) { <option value="@s.Id" selected="@(s.Name == current)">@s.Name</option> }
+                </select>
+            </div>
+            <div class="col-md-6"><input name="comment" class="form-control" maxlength="1000" placeholder="Коментар до зміни статусу (побачить громадянин)" /></div>
+            <div class="col-md-2"><button class="btn btn-primary w-100">Зберегти</button></div>
+        </form>
+        <div class="form-text mt-2">Порядок: Нова → В обробці → Виконана або Відхилена. Відхилення звільняє час прийому.</div>
+    }
+    else
+    {
+        <div class="alert alert-info mb-0">Адміністратор змінює статуси у розділі <a asp-controller="Admin" asp-action="Applications">«Керування заявками»</a>.</div>
+    }
+    <hr />
+    <h5>Історія обробки</h5>
+    @foreach (var h in Model.History.OrderByDescending(x => x.ChangeDate).ThenByDescending(x => x.Id))
+    {
+        <div class="history-item"><strong>@h.Status.Name</strong><span class="text-muted small">@h.ChangeDate.ToString("dd.MM.yyyy HH:mm")</span><div>@(h.Comment ?? "Без коментаря")</div></div>
+    }
+</div>

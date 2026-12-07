@@ -1,0 +1,18 @@
+@model RegisterVm
+@{ViewData["Title"]="Реєстрація";}
+<div class="auth-wrap"><div class="auth-card">
+<h2 class="mb-1">Створення облікового запису</h2><p class="text-muted mb-4">Реєстрація громадянина</p>
+<form method="post">
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="mb-3"><label asp-for="FullName" class="form-label">ПІБ</label><input asp-for="FullName" class="form-control"/><span asp-validation-for="FullName" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="DateOfBirth" class="form-label">Дата народження</label><input asp-for="DateOfBirth" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")"/><span asp-validation-for="DateOfBirth" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="TaxNumber" class="form-label">Ідентифікаційний код (РНОКПП)</label><input asp-for="TaxNumber" class="form-control" inputmode="numeric" maxlength="10" placeholder="10 цифр"/><span asp-validation-for="TaxNumber" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="PassportType" class="form-label">Тип документа</label><select asp-for="PassportType" class="form-select" id="passportType"><option value="ID">ID-картка</option><option value="Passport">Паспорт-книжечка</option></select></div>
+<div class="mb-3"><label asp-for="PassportNumber" class="form-label">Номер документа</label><input asp-for="PassportNumber" class="form-control" placeholder="Для ID — 9 цифр; для паспорта — СТ628451"/><span asp-validation-for="PassportNumber" class="text-danger"></span><div class="form-text">Приклади: ID-картка № 012458734 або Паспорт СТ № 628451.</div></div>
+<div class="mb-3"><label asp-for="Login" class="form-label">Логін</label><input asp-for="Login" class="form-control" autocomplete="username"/><span asp-validation-for="Login" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Email" class="form-label">Email</label><input asp-for="Email" class="form-control"/><span asp-validation-for="Email" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Phone" class="form-label">Телефон</label><input asp-for="Phone" class="form-control"/></div>
+<div class="mb-3"><label asp-for="Address" class="form-label">Адреса</label><input asp-for="Address" class="form-control"/></div>
+<div class="mb-3"><label asp-for="Password" class="form-label">Пароль (від 8 символів)</label><input asp-for="Password" class="form-control"/><span asp-validation-for="Password" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="ConfirmPassword" class="form-label"></label><input asp-for="ConfirmPassword" class="form-control"/><span asp-validation-for="ConfirmPassword" class="text-danger"></span></div>
+<button class="btn btn-primary w-100">Зареєструватися</button></form></div></div>

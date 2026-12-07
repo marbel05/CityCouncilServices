@@ -1,0 +1,116 @@
+@using CityCouncilServices.Services
+@model StaffCabinetVm
+@{
+    ViewData["Title"] = "Робочий кабінет";
+    string TabUrl(string t) => Url.Action("Index", new { tab = t, q = Model.Q, statusId = Model.StatusId, serviceId = Model.ServiceId })!;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var today = DateTime.Today;
+    var uk = new System.Globalization.CultureInfo("uk-UA");
+}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">@(Model.IsAdmin ? "Перегляд усіх записів" : "Робочий кабінет працівника")</span>
+        <h1>@(Model.IsAdmin ? "Записи громадян" : Model.EmployeeName)</h1>
+        <p class="text-muted mb-0">@(Model.IsAdmin ? "Адміністратор бачить записи до всіх працівників." : Model.Position)</p>
+    </div>
+    <div class="page-head-note">Сьогодні, @today.ToString("d MMMM yyyy", uk)</div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><a class="kpi @(Model.Tab=="today"?"active":"")" href="@TabUrl("today")"><span class="kpi-num">@Model.TodayCount</span><span class="kpi-label">Записів на сьогодні</span></a></div>
+    <div class="col-6 col-lg-3"><a class="kpi @(Model.Tab=="current"?"active":"")" href="@TabUrl("current")"><span class="kpi-num">@Model.CurrentCount</span><span class="kpi-label">Поточних записів</span></a></div>
+    <div class="col-6 col-lg-3"><div class="kpi"><span class="kpi-num">@Model.NewCount</span><span class="kpi-label">Нових заявок</span></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi"><span class="kpi-num">@Model.InProgressCount</span><span class="kpi-label">В обробці</span></div></div>
+</div>
+
+<ul class="tabs-line">
+    <li><a class="@(Model.Tab=="current"?"active":"")" href="@TabUrl("current")">Поточні записи</a></li>
+    <li><a class="@(Model.Tab=="today"?"active":"")" href="@TabUrl("today")">Сьогодні</a></li>
+    <li><a class="@(Model.Tab=="archive"?"active":"")" href="@TabUrl("archive")">Архів (@Model.ArchiveCount)</a></li>
+    <li><a class="@(Model.Tab=="all"?"active":"")" href="@TabUrl("all")">Усі</a></li>
+</ul>
+
+<form method="get" class="filter-bar row g-2 mb-4">
+    <input type="hidden" name="tab" value="@Model.Tab" />
+    <div class="col-md-5"><input name="q" value="@Model.Q" class="form-control" placeholder="ПІБ, логін, телефон або номер заявки" /></div>
+    <div class="col-md-3">
+        <select name="statusId" class="form-select">
+            <option value="">Усі статуси</option>
+            @foreach (var s in Model.Statuses) { <option value="@s.Id" selected="@(Model.StatusId == s.Id)">@s.Name</option> }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select name="serviceId" class="form-select">
+            <option value="">Усі послуги</option>
+            @foreach (var s in Model.Services) { <option value="@s.Id" selected="@(Model.ServiceId == s.Id)">@s.Name</option> }
+        </select>
+    </div>
+    <div class="col-md-1"><button class="btn btn-primary w-100">Знайти</button></div>
+</form>
+
+@if (!Model.Rows.Any())
+{
+    <div class="empty-state">За обраними умовами записів немає.</div>
+}
+else if (Model.Tab is "current" or "today")
+{
+    foreach (var day in Model.Rows.GroupBy(r => r.Date))
+    {
+        var label = day.Key == today ? "Сьогодні" : day.Key == today.AddDays(1) ? "Завтра" : uk.DateTimeFormat.GetDayName(day.Key.DayOfWeek);
+        <div class="day-head"><strong>@label</strong><span>@day.Key.ToString("dd.MM.yyyy")</span><span class="day-count">@day.Count()</span></div>
+        foreach (var r in day)
+        {
+            <div class="visit">
+                <div class="visit-time">@r.Start.ToString(@"hh\:mm")<small>@r.End.ToString(@"hh\:mm")</small></div>
+                <div class="visit-main">
+                    <div class="visit-name">@r.Citizen
+                        @if (!string.IsNullOrEmpty(r.Privilege)) { <span class="chip-priv">@r.Privilege</span> }
+                    </div>
+                    <div class="visit-service">@r.Service</div>
+                    <div class="visit-meta">Заявка №@r.ApplicationId@(string.IsNullOrWhiteSpace(r.Phone) ? "" : " · " + r.Phone)@(string.IsNullOrWhiteSpace(r.Description) ? "" : " · " + r.Description)</div>
+                </div>
+                <div class="visit-side">
+                    <span class="status-pill @ApplicationStatusRules.Css(r.Status)">@r.Status</span>
+                    <div class="visit-actions">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@r.ApplicationId">Відкрити</a>
+                        @if (!Model.IsAdmin && r.Status == "Нова" && Model.StatusIds.TryGetValue("В обробці", out var inWorkId))
+                        {
+                            <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@r.ApplicationId" /><input type="hidden" name="statusId" value="@inWorkId" /><input type="hidden" name="returnUrl" value="@returnUrl" />
+                                <button class="btn btn-sm btn-primary">Взяти в роботу</button>
+                            </form>
+                        }
+                        @if (!Model.IsAdmin && (r.Status is "В обробці" or "В опрацюванні") && Model.StatusIds.TryGetValue("Виконана", out var doneId))
+                        {
+                            <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@r.ApplicationId" /><input type="hidden" name="statusId" value="@doneId" /><input type="hidden" name="returnUrl" value="@returnUrl" />
+                                <button class="btn btn-sm btn-success">Виконано</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    }
+}
+else
+{
+    <div class="table-responsive table-card">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>№</th><th>Дата і час</th><th>Громадянин</th><th>Послуга</th><th>Статус</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Rows)
+            {
+                <tr>
+                    <td>#@r.ApplicationId</td>
+                    <td class="text-nowrap">@r.Date.ToString("dd.MM.yyyy") @r.Start.ToString(@"hh\:mm")</td>
+                    <td>@r.Citizen<div class="small text-muted">@r.Phone</div></td>
+                    <td>@r.Service</td>
+                    <td><span class="status-pill @ApplicationStatusRules.Css(r.Status)">@r.Status</span></td>
+                    <td class="text-end"><a asp-action="Details" asp-route-id="@r.ApplicationId">Відкрити</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

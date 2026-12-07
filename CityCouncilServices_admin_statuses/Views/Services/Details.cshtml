@@ -1,0 +1,18 @@
+@model AdministrativeService
+@{
+    ViewData["Title"] = Model.Name;
+    var dept = EmployeeServiceRules.GetPositionForService(Model.Name);
+}
+<a asp-action="Index" class="back-link">← Усі послуги</a>
+<div class="detail-card mt-3">
+    <span class="eyebrow">Адміністративна послуга</span>
+    <h1 class="mt-2">@Model.Name</h1>
+    @if (!string.IsNullOrEmpty(dept)) { <div class="mb-2"><span class="dept-chip">Відповідальний фахівець: @dept</span></div> }
+    <h5 class="mt-4">Опис</h5>
+    <p>@Model.Description</p>
+    <h5 class="mt-4">Необхідні документи та вимоги</h5>
+    <p>@(Model.Requirements ?? "Інформація уточнюється.")</p>
+    <div class="notice-strip mt-4"><div><strong>Як отримати послугу</strong><span>Запишіться на прийом онлайн, у вказаний час прийдіть з оригіналами документів. Тривалість прийому — 30 хвилин.</span></div></div>
+    @if (User.IsInRole("Громадянин")) { <a asp-controller="Applications" asp-action="Create" asp-route-serviceId="@Model.Id" class="btn btn-primary btn-lg mt-4">Записатися на прийом</a> }
+    else if (User.Identity?.IsAuthenticated != true) { <a asp-controller="Account" asp-action="Login" class="btn btn-primary mt-4">Увійдіть, щоб записатися</a> }
+</div>

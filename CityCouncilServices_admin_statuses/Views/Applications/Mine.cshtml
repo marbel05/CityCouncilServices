@@ -1,0 +1,11 @@
+@model List<CityCouncilServices.Models.Application>
+@{ViewData["Title"]="Мої заявки";}
+<h1>Мої заявки</h1><p class="text-muted">Перелік поданих звернень та їхні поточні статуси.</p>
+@if(!Model.Any()){<div class="empty-state">У вас поки немає заявок. <a asp-controller="Services" asp-action="Index">Переглянути послуги</a>.</div>}
+else{
+<div class="notice-strip mt-3 mb-4"><div><strong>Сповіщення про ваші записи</strong><span>Скасування, перенесення, початок обробки та результат розгляду заявок — у розділі «Сповіщення» (дзвіночок у правому верхньому куті).</span></div><a class="btn btn-outline-primary btn-sm" asp-controller="Notifications" asp-action="Index">Відкрити сповіщення</a></div>
+<h4>Мої записи</h4>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>№</th><th>Послуга</th><th>Дата прийому</th><th>Час</th><th>Працівник</th><th>Статус</th><th>Дії</th></tr></thead><tbody>
+@foreach(var a in Model){var st=a.History.OrderByDescending(x=>x.ChangeDate).FirstOrDefault()?.Status.Name??"Нова";var future=a.TimeInterval.Schedule.ScheduleDate.Date>DateTime.Today||(a.TimeInterval.Schedule.ScheduleDate.Date==DateTime.Today&&a.TimeInterval.StartTime>DateTime.Now.TimeOfDay);<tr><td>#@a.Id</td><td>@a.Service.Name</td><td>@a.TimeInterval.Schedule.ScheduleDate.ToString("dd.MM.yyyy")</td><td>@a.TimeInterval.StartTime.ToString(@"hh\:mm")</td><td>@a.TimeInterval.Schedule.Employee.User.FullName</td><td><span class="status-pill @ApplicationStatusRules.Css(st)">@st</span></td><td><a asp-action="Details" asp-route-id="@a.Id">Деталі</a>
+@if(future&&!new[]{"Скасована","Виконана","Відхилена"}.Contains(st)){<form asp-action="Cancel" method="post" class="d-inline" onsubmit="return confirm('Скасувати цей запис?');"><input type="hidden" name="id" value="@a.Id"/><button class="btn btn-sm btn-outline-danger">Скасувати</button></form>}</td></tr>}
+</tbody></table></div>}

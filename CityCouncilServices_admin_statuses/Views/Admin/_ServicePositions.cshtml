@@ -1,0 +1,47 @@
+@{
+    var positions = (IReadOnlyList<string>)ViewBag.Positions;
+    var selected = (HashSet<string>)ViewBag.SelectedPositions;
+    var byPosition = (Dictionary<string, List<string>>)ViewBag.PositionEmployees;
+    var unmatched = (List<UnmatchedEmployee>)ViewBag.UnmatchedEmployees;
+}
+@if (unmatched.Count > 0)
+{
+    <div class="alert alert-warning">
+        <strong>Є працівники, чия посада не збігається з жодною посадою зі списку нижче</strong>, тому вони не підтягуються до послуг і не мають графіків:
+        <ul class="mb-2">@foreach (var u in unmatched){<li>@u.Name — «@u.Position»</li>}</ul>
+        Змініть їм посаду в розділі <a asp-action="Users">«Користувачі»</a> — після цього вони з’являться у списку своєї посади.
+    </div>
+}
+<div class="mb-3">
+    <label class="form-label fw-semibold">Відповідальні посади</label>
+    <div class="form-text mb-2">Оберіть посаду (або кілька): послугу виконуватимуть усі працівники цих посад — їх буде підтягнуто автоматично, а для активних сформуються графіки прийому.</div>
+    <div class="row g-2">
+    @for (var i = 0; i < positions.Count; i++)
+    {
+        var p = positions[i];
+        var emps = byPosition.TryGetValue(p, out var list) ? list : new List<string>();
+        <div class="col-md-6">
+            <div class="form-check border rounded-3 p-3 ps-5 h-100">
+                <input class="form-check-input position-check" type="checkbox" id="pos_@i" name="positions" value="@p" data-count="@emps.Count" checked="@selected.Contains(p)" />
+                <label class="form-check-label fw-semibold" for="pos_@i">@p</label>
+                <div class="small text-muted mt-1">@(emps.Count == 0 ? "Працівників на цій посаді поки немає" : "Працівники: " + string.Join(", ", emps))</div>
+            </div>
+        </div>
+    }
+    </div>
+    <div class="small mt-2" id="positionSummary"></div>
+</div>
+<script>
+(() => {
+    const checks = Array.from(document.querySelectorAll('.position-check'));
+    const out = document.getElementById('positionSummary');
+    function update() {
+        const chosen = checks.filter(c => c.checked);
+        const total = chosen.reduce((sum, c) => sum + (parseInt(c.dataset.count, 10) || 0), 0);
+        out.textContent = chosen.length === 0 ? 'Оберіть хоча б одну посаду.' : 'Обрано посад: ' + chosen.length + '. Працівників, які виконуватимуть послугу: ' + total + '.';
+        out.className = 'small mt-2 ' + (chosen.length === 0 ? 'text-danger' : 'text-success');
+    }
+    checks.forEach(c => c.addEventListener('change', update));
+    update();
+})();
+</script>

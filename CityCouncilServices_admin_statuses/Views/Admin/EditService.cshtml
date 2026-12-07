@@ -1,0 +1,13 @@
+@model AdministrativeService
+@{ViewData["Title"]="Редагування послуги";}
+<h1>Редагувати послугу</h1>
+<form method="post" class="form-panel">
+<input type="hidden" asp-for="Id"/>
+<div asp-validation-summary="All" class="text-danger mb-3"></div>
+<div class="mb-3"><label asp-for="Name" class="form-label">Назва</label><input asp-for="Name" class="form-control" required maxlength="150"/></div>
+<div class="mb-3"><label asp-for="Description" class="form-label">Опис</label><textarea asp-for="Description" class="form-control" rows="3"></textarea></div>
+<div class="mb-3"><label asp-for="Requirements" class="form-label">Вимоги</label><textarea asp-for="Requirements" class="form-control" rows="3"></textarea></div>
+<partial name="_ServicePositions" />
+<div class="form-check mb-3"><input asp-for="IsActive" class="form-check-input"/><label asp-for="IsActive" class="form-check-label">Активна</label></div>
+<button type="submit" class="btn btn-primary">Зберегти</button> <a asp-action="Services" class="btn btn-light">Скасувати</a>
+</form>

@@ -1,0 +1,139 @@
+@model List<Schedule>
+@using CityCouncilServices.Services
+@{
+    ViewData["Title"] = "Розклад прийому";
+    var states = (IReadOnlyDictionary<int, bool>)ViewBag.EmployeeStates;
+    var employees = (List<Employee>)ViewBag.Employees;
+    var services = (List<AdministrativeService>)ViewBag.Services;
+    var bookings = (List<EmployeeBooking>)ViewBag.Bookings;
+    var dateFrom = (DateTime)ViewBag.DateFrom;
+    var dateTo = (DateTime?)ViewBag.DateTo;
+    var filterEmployee = (int?)ViewBag.FilterEmployeeId;
+    var extraOnly = (bool)ViewBag.ExtraOnly;
+    var extraCount = (int)ViewBag.ExtraCount;
+    var workStart = EmployeeScheduleGenerator.WorkStart;
+    var workEnd = EmployeeScheduleGenerator.WorkEnd;
+    var returnUrl = Context.Request.Path.Value + Context.Request.QueryString.Value;
+}
+<a asp-action="Index" class="back-link">← Адміністрування</a><h1 class="mt-3">Розклад прийому</h1>
+<p class="text-muted">Стандартний розклад формується автоматично (будні, @workStart.ToString(@"hh\:mm")–@workEnd.ToString(@"hh\:mm"), інтервали по 30 хв). Нижче можна додати додаткові інтервали — наприклад, ввечері чи у вихідні.</p>
+
+<div class="form-panel mb-4"><h5>Додати додатковий розклад / часові віконця</h5>
+<form asp-action="CreateSchedule" method="post" class="row g-3" id="scheduleForm">
+<div class="col-md-6"><label class="form-label">Працівник</label><select id="employeeSelect" name="EmployeeId" class="form-select" required><option value="">Оберіть працівника</option>@foreach (var e in employees){var active = !states.TryGetValue(e.Id, out var state) || state; var supported = EmployeeServiceRules.IsSupportedPosition(e.Position); var canonical = EmployeeServiceRules.CanonicalPosition(e.Position) ?? e.Position; <option value="@e.Id" data-position="@canonical" disabled="@(!active || !supported)">@e.User.FullName — @e.Position (@(!supported ? "посада без послуг" : active ? "активний" : "неактивний"))</option>}</select></div>
+<div class="col-md-6"><label class="form-label">Послуга</label><select id="serviceSelect" name="ServiceId" class="form-select" required disabled><option value="">Спочатку оберіть працівника</option>@foreach (var s in services){var positions = EmployeeServiceRules.GetAllowedPositions(s.Name);<option value="@s.Id" data-positions="@string.Join("|", positions)" hidden disabled>@s.Name</option>}</select></div>
+<div class="col-md-3"><label class="form-label">Дата</label><input name="Date" id="dateInput" type="date" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" required/></div>
+<div class="col-md-3"><label class="form-label">Початок</label><input name="Start" id="startInput" type="time" step="300" class="form-control" value="18:00" required/></div>
+<div class="col-md-3"><label class="form-label">Завершення</label><input name="End" id="endInput" type="time" step="300" class="form-control" value="18:45" required/></div>
+<div class="col-md-3"><label class="form-label">Тривалість, хв</label><input name="DurationMinutes" id="durationInput" type="number" min="5" max="240" value="45" class="form-control" required/></div>
+<div class="col-12"><div id="slotPreview" class="small text-muted"></div></div>
+<div class="col-12"><button type="submit" class="btn btn-primary">Додати додатковий інтервал</button></div>
+</form></div>
+
+<h5>Розклади</h5>
+<form method="get" class="filter-bar row g-2 mb-2 align-items-end">
+<div class="col-md-3"><label class="form-label small mb-1">Від дати</label><input type="date" name="dateFrom" class="form-control" value="@dateFrom.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")"/></div>
+<div class="col-md-3"><label class="form-label small mb-1">До дати</label><input type="date" name="dateTo" class="form-control" value="@(dateTo.HasValue ? dateTo.Value.ToString("yyyy-MM-dd") : "")"/></div>
+<div class="col-md-3"><label class="form-label small mb-1">Працівник</label><select name="employeeId" class="form-select"><option value="">Усі працівники</option>@foreach (var e in employees){<option value="@e.Id" selected="@(filterEmployee == e.Id)">@e.User.FullName</option>}</select></div>
+<div class="col-md-2"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="extraOnly" value="true" id="extraOnly" checked="@extraOnly"/><label class="form-check-label small" for="extraOnly">Лише додаткові (@extraCount)</label></div></div>
+<div class="col-md-1"><button type="submit" class="btn btn-primary w-100">Показати</button></div>
+</form>
+<div class="small text-muted mb-3">
+    <span class="slot-chip available">Вільний</span> <span class="slot-chip unavailable">Закритий</span> <span class="slot-chip booked">Зайнятий</span>
+    — натисніть на вільний чи закритий інтервал, щоб змінити його доступність; зайнятий відкриває заявку.
+    @if (!dateTo.HasValue && !extraOnly){<span>Показано два тижні від @dateFrom.ToString("dd.MM.yyyy").</span>}
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">За обраними умовами розкладів немає.</div>
+}
+@foreach (var s in Model)
+{
+    var isExtra = !(s.StartTime == workStart && s.EndTime == workEnd);
+    var empBookings = bookings.Where(b => b.EmployeeId == s.CodeEmployee && b.Date == s.ScheduleDate.Date).ToList();
+    var chips = s.Intervals.GroupBy(x => new { x.StartTime, x.EndTime }).Select(g => SlotDisplay.Pick(g)).OrderBy(x => x.StartTime).ToList();
+    <div class="schedule-row">
+        <div class="d-flex justify-content-between flex-wrap">
+            <strong>@s.ScheduleDate.ToString("dd.MM.yyyy") · @s.Service.Name @if (isExtra){<span class="badge bg-warning text-dark ms-2">Додатковий</span>}</strong>
+            <span class="text-muted">@s.Employee.User.FullName · @s.Employee.Position · @s.StartTime.ToString(@"hh\:mm")–@s.EndTime.ToString(@"hh\:mm")</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+        @foreach (var t in chips)
+        {
+            var label = t.StartTime.ToString(@"hh\:mm") + "–" + t.EndTime.ToString(@"hh\:mm");
+            var ownBooked = SlotDisplay.IsBooked(t);
+            var other = ownBooked ? null : empBookings.FirstOrDefault(b => b.Start < t.EndTime && b.End > t.StartTime);
+            if (ownBooked)
+            {
+                var app = t.Application!;
+                var who = app.Citizen.User.FullName;
+                var tip = "Заявка №" + app.Id + " · " + who + " · " + ApplicationStatusRules.CurrentName(app);
+                <a class="slot-chip booked" asp-controller="Applications" asp-action="Details" asp-route-id="@app.Id" title="@tip">@label · Зайнятий <small>— @who</small></a>
+            }
+            else if (other != null)
+            {
+                var tip = "Працівник уже приймає: заявка №" + other.ApplicationId + " (" + other.Service + ") · " + other.Citizen + " · " + other.Status;
+                <a class="slot-chip booked" asp-controller="Applications" asp-action="Details" asp-route-id="@other.ApplicationId" title="@tip">@label · Зайнятий <small>(інша послуга)</small></a>
+            }
+            else if (t.Application != null)
+            {
+                <span class="slot-chip unavailable" title="@("До інтервалу прив’язана заявка №" + t.Application.Id)">@label · Закритий</span>
+            }
+            else
+            {
+                <form asp-action="ToggleSlot" method="post"><input type="hidden" name="id" value="@t.Id"/><input type="hidden" name="returnUrl" value="@returnUrl"/><button type="submit" class="slot-chip @(t.IsAvailable ? "available" : "unavailable")" title="@(t.IsAvailable ? "Натисніть, щоб закрити інтервал" : "Натисніть, щоб відкрити інтервал")">@label · @(t.IsAvailable ? "Вільний" : "Закритий")</button></form>
+            }
+        }
+        </div>
+    </div>
+}
+<script>
+(() => {
+    const employee = document.getElementById('employeeSelect');
+    const service = document.getElementById('serviceSelect');
+    if (!employee || !service) return;
+    const options = Array.from(service.querySelectorAll('option[data-positions]'));
+    function filterServices() {
+        const selected = employee.selectedOptions[0];
+        const position = (selected && selected.dataset.position) || '';
+        let count = 0;
+        options.forEach(option => {
+            const allowed = position !== '' && (option.dataset.positions || '').split('|').includes(position);
+            option.hidden = !allowed;
+            option.disabled = !allowed;
+            if (allowed) count++;
+        });
+        service.value = '';
+        service.disabled = count === 0;
+        service.options[0].textContent = position === '' ? 'Спочатку оберіть працівника' : (count ? 'Оберіть послугу' : 'Для цієї посади послуги не налаштовані');
+        if (count === 1) service.value = options.find(o => !o.disabled).value;
+    }
+    employee.addEventListener('change', filterServices);
+    filterServices();
+
+    const startEl = document.getElementById('startInput');
+    const endEl = document.getElementById('endInput');
+    const durEl = document.getElementById('durationInput');
+    const preview = document.getElementById('slotPreview');
+    const toMin = v => { if (!v) return null; const p = v.split(':'); return (+p[0]) * 60 + (+p[1]); };
+    const fmt = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    function updatePreview() {
+        const s = toMin(startEl.value), e = toMin(endEl.value), d = parseInt(durEl.value, 10);
+        if (s === null || e === null || !d || d < 5) { preview.textContent = ''; return; }
+        const count = Math.floor((e - s) / d);
+        if (e <= s || count < 1) { preview.textContent = 'Між початком і завершенням не вміщається жодного інтервалу.'; return; }
+        const list = [];
+        for (let i = 0; i < Math.min(count, 12); i++) list.push(fmt(s + i * d) + '–' + fmt(s + (i + 1) * d));
+        const end = s + count * d;
+        preview.textContent = 'Буде створено інтервалів: ' + count + ' (' + list.join(', ') + (count > 12 ? ', …' : '') + ')' +
+            (end < e ? '. Залишок ' + fmt(end) + '–' + fmt(e) + ' коротший за інтервал і не додається.' : '.');
+    }
+    [startEl, endEl, durEl].forEach(el => el.addEventListener('input', updatePreview));
+    updatePreview();
+
+    document.getElementById('scheduleForm').addEventListener('submit', ev => {
+        if (!service.value) { ev.preventDefault(); alert('Оберіть працівника та послугу, яку він надає.'); }
+    });
+})();
+</script>

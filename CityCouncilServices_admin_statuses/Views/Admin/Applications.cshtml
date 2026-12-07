@@ -1,0 +1,61 @@
+@model List<CityCouncilServices.Models.Application>
+@{
+    ViewData["Title"] = "Керування заявками";
+    var statuses = (List<CityCouncilServices.Models.ApplicationStatus>)ViewBag.Statuses;
+}
+<h1>Керування заявками</h1>
+<p class="text-muted">Усі заявки громадян. Скасована або відхилена заявка звільняє свій час прийому.</p>
+<form method="get" class="filter-bar row g-2 mb-3">
+    <div class="col-md-6"><input name="q" value="@ViewBag.Q" class="form-control" placeholder="ПІБ, логін або номер заявки" /></div>
+    <div class="col-md-4">
+        <select name="statusId" class="form-select">
+            <option value="">Усі статуси</option>
+            @foreach (var status in statuses)
+            {
+                <option value="@status.Id" selected="@(ViewBag.StatusId == status.Id)">@status.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Знайти</button></div>
+</form>
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Заявок не знайдено.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>№</th><th>Громадянин</th><th>Послуга</th><th>Дата прийому</th><th>Поточний статус</th><th>Змінити статус</th></tr></thead>
+            <tbody>
+            @foreach (var application in Model)
+            {
+                var current = application.History.OrderByDescending(h => h.ChangeDate).ThenByDescending(h => h.Id).FirstOrDefault()?.CodeStatus;
+                <tr>
+                    <td>#@application.Id</td>
+                    <td>@application.Citizen.User.FullName</td>
+                    <td>@application.Service.Name</td>
+                    <td>@application.TimeInterval.Schedule.ScheduleDate.ToString("dd.MM.yyyy") @application.TimeInterval.StartTime.ToString(@"hh\:mm")</td>
+                    <td><span class="status-pill @ApplicationStatusRules.Css(ApplicationStatusRules.CurrentName(application))">@ApplicationStatusRules.CurrentName(application)</span></td>
+                    <td style="min-width:300px">
+                        <form asp-action="UpdateApplicationStatus" method="post" class="d-flex flex-column gap-2">
+                            <input type="hidden" name="id" value="@application.Id" />
+                            <input type="hidden" name="q" value="@ViewBag.Q" />
+                            <input type="hidden" name="filterStatusId" value="@ViewBag.StatusId" />
+                            <select name="statusId" class="form-select form-select-sm" required>
+                                @foreach (var status in statuses)
+                                {
+                                    <option value="@status.Id" selected="@(current == status.Id)">@status.Name</option>
+                                }
+                            </select>
+                            <input name="comment" class="form-control form-control-sm" maxlength="900" placeholder="Коментар (необов'язково)" />
+                            <button type="submit" class="btn btn-sm btn-primary">Зберегти статус</button>
+                        </form>
+                        <a class="small d-inline-block mt-1" asp-controller="Applications" asp-action="Details" asp-route-id="@application.Id">Деталі та історія</a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,20 @@
+# Збірка
+bin/
+obj/
+publish/
+# Visual Studio / IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+# Локальні налаштування
+appsettings.Development.json
+# Журнали та тимчасові файли
+*.log
+*.tmp
+# ОС
+Thumbs.db
+.DS_Store

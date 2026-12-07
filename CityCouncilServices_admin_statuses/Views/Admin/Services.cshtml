@@ -1,0 +1,27 @@
+@model List<AdministrativeService>
+@using CityCouncilServices.Services
+@{
+    ViewData["Title"] = "Керування послугами";
+    var byPosition = (Dictionary<string, List<string>>)ViewBag.PositionEmployees;
+}
+<div class="d-flex justify-content-between align-items-center"><div><a asp-action="Index" class="back-link">← Адміністрування</a><h1 class="mt-2">Адміністративні послуги</h1></div><a asp-action="CreateService" class="btn btn-primary">Додати послугу</a></div>
+<div class="table-responsive mt-3"><table class="table align-middle"><thead><tr><th>Назва</th><th>Відповідальні посади та працівники</th><th>Стан</th><th></th><th></th></tr></thead><tbody>
+@foreach (var s in Model)
+{
+    var positions = EmployeeServiceRules.GetAllowedPositions(s.Name);
+    <tr>
+        <td>@s.Name</td>
+        <td>
+            @if (positions.Count == 0){<span class="text-danger small">Посаду не призначено</span>}
+            @foreach (var p in positions)
+            {
+                var emps = byPosition.TryGetValue(p, out var list) ? list : new List<string>();
+                <div class="small"><strong>@p</strong>: @(emps.Count == 0 ? "працівників немає" : string.Join(", ", emps))</div>
+            }
+        </td>
+        <td>@(s.IsActive ? "Активна" : "Неактивна")</td>
+        <td><a asp-action="EditService" asp-route-id="@s.Id">Редагувати</a></td>
+        <td><form asp-action="ToggleService" method="post"><input type="hidden" name="id" value="@s.Id"/><button type="submit" class="btn btn-sm btn-outline-secondary">@(s.IsActive ? "Деактивувати" : "Активувати")</button></form></td>
+    </tr>
+}
+</tbody></table></div>

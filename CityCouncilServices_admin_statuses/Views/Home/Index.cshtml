@@ -1,0 +1,30 @@
+@{ViewData["Title"]="Головна";}
+<section class="hero p-4 p-md-5 mb-4">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <span class="eyebrow">Єдиний онлайн-сервіс громади</span>
+            <h1 class="display-5 mt-2">Адміністративні послуги міської ради — без черг</h1>
+            <p class="lead mt-3">Оберіть потрібну послугу, запишіться на зручний час до профільного фахівця та відстежуйте стан заявки. Про скасування чи перенесення запису ми повідомимо вас у системі.</p>
+            <div class="d-flex gap-2 flex-wrap mt-3">
+                <a class="btn btn-gold btn-lg" asp-controller="Services" asp-action="Index">Переглянути послуги</a>
+                @if (User.Identity?.IsAuthenticated != true) { <a class="btn btn-outline-light btn-lg" asp-controller="Account" asp-action="Register">Створити обліковий запис</a> }
+            </div>
+            <div class="hero-badges"><span>Запис за 1 хвилину</span><span>Прийом пн–пт, 09:00–18:00</span><span>Сповіщення про зміни</span></div>
+        </div>
+        <div class="col-lg-4 d-none d-lg-block">
+            <div class="hero-mark">
+                <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 28V17l8-6 8 6v11" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 28h24M16 28v-7h8v7M20 11V6" stroke="#e3c565" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
+            </div>
+        </div>
+    </div>
+</section>
+<div class="row g-3 mb-4 metric-row">
+    <div class="col-md-6"><div class="stat-card"><div class="stat-number">@ViewBag.Services</div><div>Активних адміністративних послуг</div></div></div>
+    <div class="col-md-6"><div class="stat-card"><div class="stat-number">@ViewBag.Applications</div><div>Заявок зареєстровано в системі</div></div></div>
+</div>
+<h4 class="mb-3">Як це працює</h4>
+<div class="row g-4">
+    <div class="col-md-4"><div class="info-card"><div class="step-num">1</div><h5>Оберіть послугу</h5><p>Перегляньте опис і перелік документів, які потрібно мати з собою.</p></div></div>
+    <div class="col-md-4"><div class="info-card"><div class="step-num">2</div><h5>Запишіться онлайн</h5><p>Оберіть дату та вільний час: система сама підбере відповідального фахівця.</p></div></div>
+    <div class="col-md-4"><div class="info-card"><div class="step-num">3</div><h5>Стежте за заявкою</h5><p>Статуси, історія опрацювання та сповіщення — в особистому кабінеті.</p></div></div>
+</div>

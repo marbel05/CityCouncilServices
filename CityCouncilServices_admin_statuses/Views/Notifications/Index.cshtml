@@ -1,0 +1,29 @@
+@model List<CityCouncilServices.Services.NotificationItem>
+@{ViewData["Title"]="Сповіщення";}
+<div class="page-head">
+    <div><span class="eyebrow">Особистий кабінет</span><h1>Сповіщення</h1><p class="text-muted mb-0">Повідомлення про зміни у ваших записах: скасування, перенесення, початок обробки та результат розгляду.</p></div>
+</div>
+@if (!Model.Any())
+{
+    <div class="empty-state">У вас поки немає сповіщень. Вони з’являться, коли зміниться стан вашого запису. <a asp-controller="Applications" asp-action="Mine">Мої заявки</a></div>
+}
+else
+{
+    <div class="notif-list">
+        @foreach (var n in Model)
+        {
+            <a class="notif-card @n.Css @(n.IsUnread ? "unread" : "")" asp-controller="Applications" asp-action="Details" asp-route-id="@n.ApplicationId">
+                <span class="notif-ico @n.Css">@n.Icon</span>
+                <span class="notif-card-body">
+                    <span class="notif-card-top">
+                        <strong>@n.Title</strong>
+                        @if (n.IsUnread) { <span class="badge-new">Нове</span> }
+                        <span class="notif-time ms-auto">@n.Date.ToString("dd.MM.yyyy HH:mm")</span>
+                    </span>
+                    <span class="notif-card-text">@n.Text</span>
+                    <span class="notif-card-meta">Заявка №@n.ApplicationId · @n.Service · прийом @n.Visit</span>
+                </span>
+            </a>
+        }
+    </div>
+}

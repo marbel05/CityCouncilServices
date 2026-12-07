@@ -1,0 +1,66 @@
+@model List<AdministrativeService>
+@{
+    ViewData["Title"] = "Адміністративні послуги";
+    var order = EmployeeServiceRules.Positions.ToList();
+    int Rank(string key) { var idx = order.IndexOf(key); return idx < 0 ? 99 : idx; }
+    var groups = Model
+        .GroupBy(s => EmployeeServiceRules.GetPositionForService(s.Name) ?? "Інші послуги")
+        .OrderBy(g => Rank(g.Key))
+        .ToList();
+    string Icon(string dept) => dept == EmployeeServiceRules.ResidenceRegistrar ? "⌂"
+        : dept == EmployeeServiceRules.PropertyRegistrar ? "▣"
+        : dept == EmployeeServiceRules.SocialProtection ? "♥"
+        : dept == EmployeeServiceRules.BusinessRegistrar ? "▤" : "✦";
+    string DeptTitle(string dept) => dept == EmployeeServiceRules.ResidenceRegistrar ? "Реєстрація місця проживання та перебування"
+        : dept == EmployeeServiceRules.PropertyRegistrar ? "Нерухоме майно та речові права"
+        : dept == EmployeeServiceRules.SocialProtection ? "Соціальний захист населення"
+        : dept == EmployeeServiceRules.BusinessRegistrar ? "Реєстрація бізнесу (юридичні особи та ФОП)"
+        : dept == EmployeeServiceRules.CnapAdministrator ? "Довідки та паспортні документи" : dept;
+}
+<div class="page-head">
+    <div><span class="eyebrow">Каталог</span><h1>Адміністративні послуги</h1><p class="text-muted mb-0">Оберіть послугу, щоб переглянути вимоги та записатися на прийом.</p></div>
+    <div class="search-box w-100" style="max-width:360px"><input id="serviceSearch" class="form-control" placeholder="Пошук послуги…" autocomplete="off" /></div>
+</div>
+@if (!Model.Any())
+{
+    <div class="empty-state">Наразі активних послуг немає.</div>
+}
+@foreach (var g in groups)
+{
+    <section class="dept-block">
+        <div class="dept-title"><span class="dept-ico">@Icon(g.Key)</span><h4>@DeptTitle(g.Key)</h4><span class="count">@g.Count()</span></div>
+        <div class="row g-3">
+            @foreach (var s in g.OrderBy(x => x.Name))
+            {
+                <div class="col-md-6 col-lg-4 service-item" data-name="@s.Name.ToLowerInvariant()">
+                    <div class="service-card h-100">
+                        <h5>@s.Name</h5>
+                        <p class="text-muted">@(s.Description?.Length > 145 ? s.Description[..145] + "…" : s.Description)</p>
+                        <a asp-action="Details" asp-route-id="@s.Id" class="btn btn-outline-primary mt-auto">Детальніше</a>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+<div id="noResults" class="empty-state mt-3" style="display:none">За вашим запитом послуг не знайдено.</div>
+@section Scripts {
+<script>
+    (function () {
+        var input = document.getElementById('serviceSearch');
+        if (!input) return;
+        input.addEventListener('input', function () {
+            var q = input.value.trim().toLowerCase(), shown = 0;
+            document.querySelectorAll('.service-item').forEach(function (el) {
+                var ok = !q || el.dataset.name.indexOf(q) !== -1;
+                el.style.display = ok ? '' : 'none';
+                if (ok) shown++;
+            });
+            document.querySelectorAll('.dept-block').forEach(function (b) {
+                b.style.display = b.querySelector('.service-item:not([style*="none"])') ? '' : 'none';
+            });
+            document.getElementById('noResults').style.display = shown ? 'none' : '';
+        });
+    })();
+</script>
+}
